@@ -1,0 +1,63 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: ipo-application-service
+          uri: lb://ipo-application-service
+          predicates:
+            - Path=/ipo-application-service/**
+          filters:
+            - RewritePath=/ipo-application-service/(?<path>.*), /${path}
+        - id: ipo-payment-service
+          uri: lb://ipo-payment-service
+          predicates:
+            - Path=/ipo-payment-service/**
+          filters:
+            - RewritePath=/ipo-payment-service/(?<path>.*), /${path}
+        - id: ipo-allotment-service
+          uri: lb://ipo-allotment-service
+          predicates:
+            - Path=/ipo-allotment-service/**
+          filters:
+            - RewritePath=/ipo-allotment-service/(?<path>.*), /${path}
+        - id: ipo-notification-service
+          uri: lb://ipo-notification-service
+          predicates:
+            - Path=/ipo-notification-service/**
+          filters:
+            - RewritePath=/ipo-notification-service/(?<path>.*), /${path}
+        - id: ipo-settlement-service
+          uri: lb://ipo-settlement-service
+          predicates:
+            - Path=/ipo-settlement-service/**
+          filters:
+            - RewritePath=/ipo-settlement-service/(?<path>.*), /${path}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+  security:
+    enabled: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    hostname: api-gateway

@@ -1,0 +1,456 @@
+{
+  "info": {
+    "name": "IPO Microservices API Collection",
+    "description": "Complete API collection for the IPO microservices system with API Gateway routing - Updated for validated endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Application Service",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-application-service/actuator/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["ipo-application-service", "actuator", "health"]
+            },
+            "description": "Check if the Application Service is healthy and running"
+          }
+        },
+        {
+          "name": "Submit IPO Application",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "test-key-123",
+                "description": "Unique key to prevent duplicate submissions"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"investorId\": \"user123\",\n  \"lots\": 5,\n  \"userUpiId\": \"user@upi\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ipo-application-service/api/v1/ipo/testipo/apply",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-application-service",
+                "api",
+                "v1",
+                "ipo",
+                "testipo",
+                "apply"
+              ]
+            },
+            "description": "Submit a new IPO application. This demonstrates:\n- REST API design\n- Idempotency (duplicate prevention)\n- Event-driven architecture (sends message to Payment Service)"
+          }
+        },
+        {
+          "name": "Get Approved Applications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-application-service/api/v1/ipo/testipo/applications",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-application-service",
+                "api",
+                "v1",
+                "ipo",
+                "testipo",
+                "applications"
+              ]
+            },
+            "description": "Get list of approved application IDs for an IPO. Used by the Allotment Service for lottery selection. Only returns APPROVED applications."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payment Service",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-payment-service/actuator/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["ipo-payment-service", "actuator", "health"]
+            },
+            "description": "Check if the Payment Service is healthy and running"
+          }
+        },
+        {
+          "name": "Bank Webhook - Approve Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": \"{{applicationId}}\",\n  \"status\": \"APPROVED\",\n  \"bankReferenceId\": \"BANK_REF_12345\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ipo-payment-service/api/v1/payments/webhook",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-payment-service",
+                "api",
+                "v1",
+                "payments",
+                "webhook"
+              ]
+            },
+            "description": "Simulate bank webhook notification for payment approval. This demonstrates:\n- External service integration\n- Webhook pattern\n- Event publishing to Application Service (updates status to APPROVED)"
+          }
+        },
+        {
+          "name": "Bank Webhook - Reject Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": \"{{applicationId}}\",\n  \"status\": \"FAILED\",\n  \"bankReferenceId\": \"BANK_REF_FAILED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ipo-payment-service/api/v1/payments/webhook",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-payment-service",
+                "api",
+                "v1",
+                "payments",
+                "webhook"
+              ]
+            },
+            "description": "Simulate bank webhook notification for payment rejection."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Allotment Service",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-allotment-service/actuator/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["ipo-allotment-service", "actuator", "health"]
+            },
+            "description": "Check if the Allotment Service is healthy and running"
+          }
+        },
+        {
+          "name": "Trigger Allotment Process",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-allotment-service/api/v1/allotment/trigger",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-allotment-service",
+                "api",
+                "v1",
+                "allotment",
+                "trigger"
+              ]
+            },
+            "description": "Manually trigger the allotment process for approved applications. This demonstrates:\n- Service discovery (calls Application Service)\n- Lottery algorithm execution\n- Event publishing (notifies Settlement and Notification Services)"
+          }
+        },
+        {
+          "name": "Get Allotment Results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-allotment-service/api/v1/allotment/testipo/results",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-allotment-service",
+                "api",
+                "v1",
+                "allotment",
+                "testipo",
+                "results"
+              ]
+            },
+            "description": "Get the latest allotment results for a specific IPO. Returns winner and non-winner application IDs."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Settlement Service",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-settlement-service/actuator/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["ipo-settlement-service", "actuator", "health"]
+            },
+            "description": "Check if the Settlement Service is healthy and running"
+          }
+        },
+        {
+          "name": "Get Settlements by IPO",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-settlement-service/api/v1/settlement/ipo/testipo",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-settlement-service",
+                "api",
+                "v1",
+                "settlement",
+                "ipo",
+                "testipo"
+              ]
+            },
+            "description": "Get all settlements for a specific IPO. Settlement is processed automatically when allotment completes."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notification Service",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-notification-service/actuator/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["ipo-notification-service", "actuator", "health"]
+            },
+            "description": "Check if the Notification Service is healthy and running"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Infrastructure",
+      "item": [
+        {
+          "name": "Eureka Server Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/eureka/web",
+              "host": ["{{baseUrl}}"],
+              "path": ["eureka", "web"]
+            },
+            "description": "Access Eureka Service Discovery dashboard to see registered services"
+          }
+        },
+        {
+          "name": "API Gateway Routes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/gateway/routes",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "gateway", "routes"]
+            },
+            "description": "Check configured routes in the API Gateway"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete End-to-End Flow Test",
+      "item": [
+        {
+          "name": "1. Submit Application",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "flow-test-001"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"investorId\": \"testuser001\",\n  \"lots\": 3,\n  \"userUpiId\": \"testuser001@upi\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ipo-application-service/api/v1/ipo/testipo/apply",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-application-service",
+                "api",
+                "v1",
+                "ipo",
+                "testipo",
+                "apply"
+              ]
+            },
+            "description": "Step 1: Submit IPO application. Copy the applicationId from response for next steps."
+          }
+        },
+        {
+          "name": "2. Approve Payment (Webhook)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": \"PASTE_APPLICATION_ID_HERE\",\n  \"status\": \"APPROVED\",\n  \"bankReferenceId\": \"BANK_TEST_001\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ipo-payment-service/api/v1/payments/webhook",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-payment-service",
+                "api",
+                "v1",
+                "payments",
+                "webhook"
+              ]
+            },
+            "description": "Step 2: Approve the payment via bank webhook. Replace PASTE_APPLICATION_ID_HERE with the ID from Step 1. This updates application status to APPROVED."
+          }
+        },
+        {
+          "name": "3. Verify Application Approved",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-application-service/api/v1/ipo/testipo/applications",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-application-service",
+                "api",
+                "v1",
+                "ipo",
+                "testipo",
+                "applications"
+              ]
+            },
+            "description": "Step 3: Verify the application is now approved and appears in the approved applications list."
+          }
+        },
+        {
+          "name": "4. Trigger Allotment Process",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-allotment-service/api/v1/allotment/trigger",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-allotment-service",
+                "api",
+                "v1",
+                "allotment",
+                "trigger"
+              ]
+            },
+            "description": "Step 4: Trigger the allotment process. This will:\n- Fetch approved applications\n- Run lottery algorithm\n- Save results\n- Publish events to Settlement and Notification services"
+          }
+        },
+        {
+          "name": "5. Check Allotment Results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-allotment-service/api/v1/allotment/testipo/results",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-allotment-service",
+                "api",
+                "v1",
+                "allotment",
+                "testipo",
+                "results"
+              ]
+            },
+            "description": "Step 5: Check the allotment results to see winners and non-winners."
+          }
+        },
+        {
+          "name": "6. Check Settlement Processed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ipo-settlement-service/api/v1/settlement/ipo/testipo",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "ipo-settlement-service",
+                "api",
+                "v1",
+                "settlement",
+                "ipo",
+                "testipo"
+              ]
+            },
+            "description": "Step 6: Check that settlement was automatically processed for allotment winners. Settlement happens automatically via event-driven architecture."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "applicationId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+# Java/Spring Boot
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# Maven
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# IDEs
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+*.code-workspace
+.project
+.classpath
+.settings/
+bin/
+
+# OS
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+
+# Application logs
+logs/
+*.log
+spring.log
+app.log
+application.log
+
+# Test reports
+test-output/
+surefire-reports/
+
+# Local configuration (override in root .gitignore if needed)
+application-local.yml
+application-dev.yml

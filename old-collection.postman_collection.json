@@ -1,0 +1,543 @@
+{
+  "info": {
+    "name": "IPO Microservices API - New Implementation",
+    "description": "Updated API collection for the IPO microservices system with enhanced endpoints and testing flows",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "new-implementation"
+  },
+  "item": [
+    {
+      "name": "Application Service (Port 8081)",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/actuator/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["actuator", "health"]
+            },
+            "description": "Check if the Application Service is healthy and running"
+          },
+          "response": []
+        },
+        {
+          "name": "Submit IPO Application",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "unique-key-{{timestamp}}",
+                "description": "Unique key to prevent duplicate submissions"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"investorId\": \"investor_{{randomInt}}\",\n  \"lots\": {{randomInt_1_10}},\n  \"userUpiId\": \"investor_{{randomInt}}@upi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/v1/ipo/testipo/apply",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "v1", "ipo", "testipo", "apply"]
+            },
+            "description": "Submit a new IPO application with idempotency protection. This triggers an event to the Payment Service."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Approved Applications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/v1/ipo/testipo/applications",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "v1", "ipo", "testipo", "applications"]
+            },
+            "description": "Retrieve list of approved application IDs for lottery selection by the Allotment Service."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Application Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl_8081}}/api/v1/ipo/testipo/application/{{applicationId}}",
+              "host": ["{{baseUrl_8081}}"],
+              "path": [
+                "api",
+                "v1",
+                "ipo",
+                "testipo",
+                "application",
+                "{{applicationId}}"
+              ]
+            },
+            "description": "Check the status of a specific application by ID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Payment Service (Port 8082)",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8082/actuator/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["actuator", "health"]
+            },
+            "description": "Check if the Payment Service is healthy and running"
+          },
+          "response": []
+        },
+        {
+          "name": "Bank Webhook - Approve Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": \"{{applicationId}}\",\n  \"status\": \"APPROVED\",\n  \"bankReferenceId\": \"BANK_{{timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8082/api/v1/payments/webhook",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "v1", "payments", "webhook"]
+            },
+            "description": "Simulate bank approval webhook. Publishes events to Allotment and Notification services."
+          },
+          "response": []
+        },
+        {
+          "name": "Bank Webhook - Reject Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": \"{{applicationId}}\",\n  \"status\": \"FAILED\",\n  \"bankReferenceId\": \"BANK_FAILED_{{timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8082/api/v1/payments/webhook",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "v1", "payments", "webhook"]
+            },
+            "description": "Simulate bank rejection webhook. Sends failure notification."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Payment Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl_8082}}/api/v1/payments/{{applicationId}}/status",
+              "host": ["{{baseUrl_8082}}"],
+              "path": ["api", "v1", "payments", "{{applicationId}}", "status"]
+            },
+            "description": "Check payment status for a specific application."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Allotment Service (Port 8083)",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8083/actuator/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8083",
+              "path": ["actuator", "health"]
+            },
+            "description": "Check if the Allotment Service is healthy and running"
+          },
+          "response": []
+        },
+        {
+          "name": "Trigger Manual Lottery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ipoId\": \"testipo\",\n  \"forceRun\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8083/api/v1/allotment/trigger",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8083",
+              "path": ["api", "v1", "allotment", "trigger"]
+            },
+            "description": "Manually trigger the lottery process (normally runs on schedule)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Lottery Results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8083/api/v1/allotment/testipo/results",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8083",
+              "path": ["api", "v1", "allotment", "testipo", "results"]
+            },
+            "description": "Get the latest lottery results for the IPO."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Notification Service (Port 8084)",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8084/actuator/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8084",
+              "path": ["actuator", "health"]
+            },
+            "description": "Check if the Notification Service is healthy and running"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Notification History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8084/api/v1/notifications/history",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8084",
+              "path": ["api", "v1", "notifications", "history"]
+            },
+            "description": "Retrieve notification history for debugging and monitoring."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Complete End-to-End Flow",
+      "item": [
+        {
+          "name": "1. Submit IPO Application",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Application submitted successfully\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('applicationId');",
+                  "    pm.collectionVariables.set('applicationId', jsonData.applicationId);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "e2e-test-{{timestamp}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"investorId\": \"e2e_user_{{randomInt}}\",\n  \"lots\": {{randomInt_1_5}},\n  \"userUpiId\": \"e2e_user_{{randomInt}}@upi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/v1/ipo/testipo/apply",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "v1", "ipo", "testipo", "apply"]
+            },
+            "description": "Step 1: Submit a new IPO application. The applicationId will be stored for subsequent requests."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Approve Payment via Webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": \"{{applicationId}}\",\n  \"status\": \"APPROVED\",\n  \"bankReferenceId\": \"E2E_BANK_{{timestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8082/api/v1/payments/webhook",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "v1", "payments", "webhook"]
+            },
+            "description": "Step 2: Approve the payment through bank webhook simulation."
+          },
+          "response": []
+        },
+        {
+          "name": "3. Verify Application Approved",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Application appears in approved list\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.approvedApplications).to.be.an('array');",
+                  "    pm.expect(jsonData.approvedApplications).to.include(pm.collectionVariables.get('applicationId'));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/v1/ipo/testipo/applications",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "v1", "ipo", "testipo", "applications"]
+            },
+            "description": "Step 3: Verify the application is now in the approved applications list."
+          },
+          "response": []
+        },
+        {
+          "name": "4. Trigger Lottery Manually",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ipoId\": \"testipo\",\n  \"forceRun\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8083/api/v1/allotment/trigger",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8083",
+              "path": ["api", "v1", "allotment", "trigger"]
+            },
+            "description": "Step 4: Manually trigger the lottery process to allocate shares."
+          },
+          "response": []
+        },
+        {
+          "name": "5. Check Lottery Results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8083/api/v1/allotment/testipo/results",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8083",
+              "path": ["api", "v1", "allotment", "testipo", "results"]
+            },
+            "description": "Step 5: Check the lottery results to see winners and allocations."
+          },
+          "response": []
+        },
+        {
+          "name": "6. Check Notification History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8084/api/v1/notifications/history",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8084",
+              "path": ["api", "v1", "notifications", "history"]
+            },
+            "description": "Step 6: Verify that notifications were sent to winners and losers."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl_8081",
+      "value": "localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "baseUrl_8082",
+      "value": "localhost:8082",
+      "type": "string"
+    },
+    {
+      "key": "baseUrl_8083",
+      "value": "localhost:8083",
+      "type": "string"
+    },
+    {
+      "key": "baseUrl_8084",
+      "value": "localhost:8084",
+      "type": "string"
+    },
+    {
+      "key": "applicationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "timestamp",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "randomInt",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "randomInt_1_10",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "randomInt_1_5",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Generate timestamp for unique keys",
+          "pm.collectionVariables.set('timestamp', new Date().getTime().toString());",
+          "",
+          "// Generate random integers for test data",
+          "pm.collectionVariables.set('randomInt', Math.floor(Math.random() * 10000).toString());",
+          "pm.collectionVariables.set('randomInt_1_10', (Math.floor(Math.random() * 10) + 1).toString());",
+          "pm.collectionVariables.set('randomInt_1_5', (Math.floor(Math.random() * 5) + 1).toString());"
+        ]
+      }
+    }
+  ]
+}
